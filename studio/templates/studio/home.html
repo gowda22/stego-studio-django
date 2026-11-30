@@ -1,0 +1,138 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Hide and recover password-protected text in PNG images and WAV audio.">
+    <title>Stego Studio | Multimedia Steganography</title>
+    <link rel="stylesheet" href="{% static 'studio/style.css' %}">
+    <script src="{% static 'studio/app.js' %}" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell header-inner">
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                Stego Studio
+            </a>
+            <a class="header-link" href="#how-it-works">How it works</a>
+        </div>
+    </header>
+
+    <main class="shell">
+        <section class="intro" aria-labelledby="main-title">
+            <p class="eyebrow">Multimedia steganography</p>
+            <h1 id="main-title">Hide a message<br> <em>in an image or sound.</em></h1>
+            <p>Protect your text with a password and tuck it inside a PNG image or WAV audio file.</p>
+        </section>
+
+        <div class="workspace">
+            <section class="card work-card" aria-labelledby="form-title">
+                <nav class="mode-nav" aria-label="Message actions">
+                    <a href="{% url 'home' %}" {% if mode == 'hide' %}aria-current="page"{% endif %}>Hide a message</a>
+                    <a href="{% url 'home' %}?mode=recover" {% if mode == 'recover' %}aria-current="page"{% endif %}>Recover a message</a>
+                </nav>
+
+                <div class="form-body">
+                    {% if mode == 'hide' %}
+                        <h2 id="form-title">Create a hidden message</h2>
+                        <p class="section-description">Choose a carrier file, enter your text and set a password.</p>
+                    {% else %}
+                        <h2 id="form-title">Read a hidden message</h2>
+                        <p class="section-description">Add the original Stego Studio download and enter its password.</p>
+                    {% endif %}
+
+                    <form id="stego-form" method="post" enctype="multipart/form-data" data-mode="{{ mode }}"
+                          action="{% if mode == 'hide' %}{% url 'hide' %}{% else %}{% url 'recover' %}{% endif %}">
+                        {% csrf_token %}
+                        <label for="media" class="field-label">Carrier file</label>
+                        <div class="dropzone" id="dropzone">
+                            <input type="file" id="media" name="media" accept=".png,.wav,image/png,audio/wav,audio/x-wav"
+                                   aria-describedby="file-help" required>
+                            <span class="file-icon" aria-hidden="true">+</span>
+                            <span class="file-details">
+                                <span id="file-label">Choose a file or drag it here</span>
+                                <small id="file-help">PNG or 16-bit PCM WAV · Up to 4 MB</small>
+                            </span>
+                        </div>
+                        {% if mode == 'hide' %}
+                            <div class="samples">
+                                <span>Try a sample</span>
+                                <a href="{% static 'studio/samples/sample-image.png' %}" data-sample download>PNG image</a>
+                                <a href="{% static 'studio/samples/sample-audio.wav' %}" data-sample download>WAV audio</a>
+                            </div>
+                            <div class="field">
+                                <div class="label-row">
+                                    <label for="message" class="field-label">Secret message</label>
+                                    <span id="message-size" class="field-counter">0 / 8,192 bytes</span>
+                                </div>
+                                <textarea id="message" name="message" rows="3" maxlength="8192" required
+                                          aria-describedby="message-size" placeholder="Type the text you want to hide"></textarea>
+                            </div>
+                        {% endif %}
+
+                        <div class="field">
+                            <label for="password" class="field-label">Password</label>
+                            <div class="password-field">
+                                <input type="password" id="password" name="password" required minlength="12" maxlength="128"
+                                       aria-describedby="password-help"
+                                       autocomplete="{% if mode == 'hide' %}new-password{% else %}current-password{% endif %}"
+                                       placeholder="{% if mode == 'hide' %}Choose a password{% else %}Enter the original password{% endif %}">
+                                <button type="button" id="toggle-password" aria-controls="password" hidden>Show</button>
+                            </div>
+                            <small id="password-help">{% if mode == 'hide' %}At least 12 characters. You’ll need the same password to recover the text.{% else %}Use the same password you set when hiding the text.{% endif %}</small>
+                        </div>
+
+                        <button class="primary" id="submit-button" type="submit">
+                            {% if mode == 'hide' %}Encrypt and hide{% else %}Decrypt and recover{% endif %}
+                        </button>
+                    </form>
+
+                    <p class="error-panel" id="error-panel" role="alert" {% if not error %}hidden{% endif %}>{{ error }}</p>
+                    <section class="result" id="result-panel" aria-labelledby="result-title"
+                             {% if not recovered_message %}hidden{% endif %}>
+                        <h3 id="result-title" tabindex="-1">
+                            {% if mode == 'hide' %}Your file is ready{% else %}Message recovered{% endif %}
+                        </h3>
+                        {% if mode == 'hide' %}
+                            <p>Keep the file as downloaded so the hidden bits stay intact.</p>
+                            <a class="result-action" id="download-file" download>Download your file</a>
+                            <p id="receipt" class="receipt" hidden></p>
+                        {% else %}
+                            <pre id="recovered-message">{{ recovered_message }}</pre>
+                            <button type="button" class="result-action" id="copy-message" hidden>Copy message</button>
+                            <span id="copy-status" class="receipt" role="status"></span>
+                        {% endif %}
+                    </section>
+
+                    <p class="privacy-note">
+                        {% if demo_mode %}Demo mode. Message text, passwords and media files are processed for each request and are never saved.
+                        {% else %}Only encrypted file metadata is saved. Message text, passwords and media files are never stored.{% endif %}
+                    </p>
+                </div>
+            </section>
+
+            <aside class="card process-card" id="how-it-works" aria-labelledby="process-title">
+                <h2 id="process-title">How it works</h2>
+                <figure class="bit-example">
+                    <figcaption>One tiny change in an image pixel</figcaption>
+                    <div class="bit-row"><span>Before</span><code>1 0 1 1 0 0 1 <b class="old-bit">0</b></code></div>
+                    <div class="bit-row"><span>After</span><code>1 0 1 1 0 0 1 <b>1</b></code></div>
+                </figure>
+                <ol class="steps">
+                    <li><strong>Encrypt the text</strong><p>AES-GCM locks your message with a key made from your password.</p></li>
+                    <li><strong>Hide it in the file</strong><p>The encrypted bits go into the last bits of image colours or audio samples.</p></li>
+                    <li><strong>Recover and check</strong><p>Enter the same password to decrypt the message. SHA-256 checks the recovered text.</p></li>
+                </ol>
+                <p class="file-note"><strong>Keep the original download.</strong> Resizing an image or converting audio can destroy the hidden data.</p>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="shell site-footer">
+        <span>Stego Studio</span>
+        <span>Django · Python · HTML · CSS · JavaScript</span>
+    </footer>
+</body>
+</html>
