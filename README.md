@@ -1,5 +1,11 @@
 # Stego Studio
 
+## Live Demo
+
+[**Open Stego Studio**](https://stego-studio-django.vercel.app/)
+
+Choose a sample image or WAV file to try hiding and recovering a message. The live demo also resizes large photos automatically.
+
 A Django project that hides password-protected text in a PNG image or 16-bit PCM WAV audio file. It uses Python, Django templates, plain CSS and vanilla JavaScript.
 
 ## Run it on your computer
