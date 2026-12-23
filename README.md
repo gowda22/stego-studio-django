@@ -72,3 +72,8 @@ The tests cover PNG and WAV recovery, transparency, Unicode, passwords, tamperin
 ## Résumé notes
 
 The supplied résumé identifies the architecture clearly. Add **Django, HTML, CSS and JavaScript** to the project’s technology line if you use this version. Describe the two supported formats and what the PostgreSQL table actually stores. Use a verified live demo URL if you include a deployment link.
+
+## Recovered sample files and QA
+
+- [Original test samples and restore instructions](test-samples/README.md)
+- [Local QA report](QA-REPORT.md)
